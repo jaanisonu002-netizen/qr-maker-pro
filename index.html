@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Maker Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0f172a;color:white;
+ font-family:Arial,sans-serif;padding:20px;
+}
+.container{max-width:480px;margin:auto}
+header{text-align:center;padding:20px 0}
+.logo{font-size:42px}
+h1{margin:8px;color:#38bdf8}
+header p{color:#94a3b8}
+.card{
+ background:#1e293b;padding:22px;
+ border-radius:18px;margin-top:15px;
+}
+label{display:block;margin:15px 0 8px}
+select,input,textarea{
+ width:100%;padding:14px;border-radius:10px;
+ border:1px solid #475569;background:#0f172a;
+ color:white;font-size:16px;
+}
+textarea{resize:vertical;min-height:90px}
+button{
+ width:100%;padding:15px;border:0;
+ border-radius:10px;background:#0284c7;
+ color:white;font-size:17px;font-weight:bold;
+ margin-top:16px;cursor:pointer;
+}
+button:active{opacity:.8}
+#result{
+ background:white;border-radius:15px;
+ min-height:220px;margin-top:20px;
+ padding:20px;display:flex;
+ align-items:center;justify-content:center;
+}
+#qrcode img,#qrcode canvas{
+ max-width:100%;height:auto;
+}
+#download{background:#16a34a;display:none}
+.small{text-align:center;color:#94a3b8;font-size:13px}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<div class="logo">📱</div>
+<h1>QR Maker Pro</h1>
+<p>Free QR Code Generator</p>
+</header>
+
+<div class="card">
+<label>Choose QR Type</label>
+<select id="type" onchange="changeType()">
+<option value="website">Website URL</option>
+<option value="text">Text Message</option>
+<option value="phone">Phone Number</option>
+<option value="whatsapp">WhatsApp</option>
+<option value="wifi">Wi-Fi Password</option>
+</select>
+
+<label id="mainLabel">Website Link</label>
+<textarea id="main" placeholder="https://example.com"></textarea>
+
+<div id="extraBox" style="display:none">
+<label>Wi-Fi Password</label>
+<input id="password" type="text" placeholder="Enter Wi-Fi password">
+<label>Security</label>
+<select id="security">
+<option value="WPA">WPA/WPA2</option>
+<option value="WEP">WEP</option>
+<option value="nopass">No Password</option>
+</select>
+</div>
+
+<button onclick="generateQR()">Generate QR Code</button>
+
+<div id="result">
+<div id="qrcode"></div>
+<p id="hint" style="color:#64748b">Your QR Code will appear here</p>
+</div>
+
+<button id="download" onclick="downloadQR()">⬇ Download QR Code</button>
+</div>
+
+<p class="small">❤️ Made with QR Maker Pro | 100% Free</p>
+</div>
+
+<script>
+function changeType(){
+ const type=document.getElementById("type").value;
+ const label=document.getElementById("mainLabel");
+ const main=document.getElementById("main");
+ const extra=document.getElementById("extraBox");
+
+ extra.style.display=type==="wifi"?"block":"none";
+
+ const settings={
+ website:["Website Link","https://example.com"],
+ text:["Your Text","Enter your message"],
+ phone:["Phone Number","Enter phone number"],
+ whatsapp:["WhatsApp Number","Enter number with country code"],
+ wifi:["Wi-Fi Name (SSID)","Enter Wi-Fi name"]
+ };
+ label.textContent=settings[type][0];
+ main.placeholder=settings[type][1];
+ main.value="";
+ document.getElementById("qrcode").innerHTML="";
+ document.getElementById("hint").style.display="block";
+ document.getElementById("download").style.display="none";
+}
+
+function escapeWifi(s){
+ return s.replace(/([\\;,:"])/g,"\\$1");
+}
+
+function generateQR(){
+ const type=document.getElementById("type").value;
+ const value=document.getElementById("main").value.trim();
+ let data="";
+
+ if(!value){
+  alert("Please enter your information!");
+  return;
+ }
+
+ if(type==="website"){
+  data=/^https?:\/\//i.test(value)?value:"https://"+value;
+ }else if(type==="text"){
+  data=value;
+ }else if(type==="phone"){
+  data="tel:"+value;
+ }else if(type==="whatsapp"){
+  const number=value.replace(/\D/g,"");
+  if(!number){alert("Enter a valid WhatsApp number");return;}
+  data="https://wa.me/"+number;
+ }else if(type==="wifi"){
+  const pass=document.getElementById("password").value;
+  const security=document.getElementById("security").value;
+  if(security!=="nopass"&&!pass){
+   alert("Enter Wi-Fi password");return;
+  }
+  data="WIFI:T:"+security+";S:"+escapeWifi(value)+";P:"+escapeWifi(pass)+";;";
+ }
+
+ const box=document.getElementById("qrcode");
+ box.innerHTML="";
+ document.getElementById("hint").style.display="none";
+
+ try{
+  new QRCode(box,{
+   text:data,
+   width:220,
+   height:220,
+   colorDark:"#000000",
+   colorLight:"#ffffff",
+   correctLevel:QRCode.CorrectLevel.H
+  });
+  document.getElementById("download").style.display="block";
+ }catch(e){
+  alert("QR generation failed. Please try again.");
+ }
+}
+
+function downloadQR(){
+ const canvas=document.querySelector("#qrcode canvas");
+ if(!canvas){alert("Generate QR first");return;}
+ const link=document.createElement("a");
+ link.download="QR-Maker-Pro.png";
+ link.href=canvas.toDataURL("image/png");
+ link.click();
+}
+</script>
+</body>
+</html>
